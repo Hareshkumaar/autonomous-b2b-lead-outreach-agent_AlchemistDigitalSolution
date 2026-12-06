@@ -57,7 +57,7 @@ The workflow is modeled as a clean `StateGraph(AgentState)` (`backend/app/agent/
 
 ### 1. Clone & Configure Environment
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Hareshkumaar/autonomous-b2b-lead-outreach-agent_AlchemistDigitalSolution.git
 cd autonomous-b2b-lead-outreach-agent_AlchemistDigitalSolution
 cp .env.example .env
 ```
@@ -225,4 +225,6 @@ Open **http://localhost:3002**.
 ![Lead History](docs/screenshots/history.png)
 
 ## Live Deployment
-- Frontend + API URL: `https://your-deployment-url.vercel.app`
+- **Live App (Vercel)**: https://frontend-lyart-two-35.vercel.app
+- **Backend API (Railway)**: https://charismatic-flow-production-eb7d71aa.up.railway.app
+- **Repository (GitHub)**: https://github.com/Hareshkumaar/autonomous-b2b-lead-outreach-agent_AlchemistDigitalSolution
