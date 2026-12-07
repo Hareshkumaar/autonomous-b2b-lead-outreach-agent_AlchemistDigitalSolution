@@ -78,6 +78,23 @@ export default function AgentStudioPage() {
     toastTimer.current = setTimeout(() => setToastMsg(''), 2200);
   }
 
+  function startFreshResearch(url = '') {
+    setTargetUrl(url);
+    setRunDoneLeadId(null);
+    setRunError('');
+    setSteps([]);
+    setElapsed(0);
+    setScreen('research');
+  }
+
+  function navigateTo(key: ScreenKey) {
+    if (key === 'research' && !running) {
+      startFreshResearch('');
+      return;
+    }
+    setScreen(key);
+  }
+
   useEffect(() => {
     fetchSettings()
       .then(s => {
@@ -320,7 +337,7 @@ export default function AgentStudioPage() {
           <button
             key={n.key}
             type="button"
-            onClick={() => setScreen(n.key)}
+            onClick={() => navigateTo(n.key)}
             className={`flex items-center gap-2.5 w-full px-3 py-2.5 mb-1 rounded-xl font-medium text-left transition-colors ${
               navGroup === n.key
                 ? 'bg-[#2c394e] text-white shadow-[inset_3px_0_#2563eb]'
@@ -346,7 +363,7 @@ export default function AgentStudioPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setScreen('research')}
+                onClick={() => navigateTo('research')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent text-white font-semibold hover:brightness-105"
               >
                 <Plus className="w-4 h-4" /> Start research
@@ -498,13 +515,22 @@ export default function AgentStudioPage() {
                   <div className="bg-surface border border-borderc rounded-2xl p-5 mt-3">
                     <b className="block">Done in {elapsed.toFixed(1)} seconds</b>
                     <p className="text-mutedc text-[14px] my-1.5">The dossier, ICP score, and four outreach drafts are ready.</p>
-                    <button
-                      type="button"
-                      onClick={() => openLead(runDoneLeadId)}
-                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-accent text-white font-semibold hover:brightness-105"
-                    >
-                      Open lead dossier
-                    </button>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openLead(runDoneLeadId)}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-accent text-white font-semibold hover:brightness-105"
+                      >
+                        Open lead dossier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startFreshResearch('')}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-borderc bg-white text-textc font-semibold hover:border-accent"
+                      >
+                        Start new search
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
@@ -518,13 +544,7 @@ export default function AgentStudioPage() {
             steps={activeSteps}
             draftsCount={activeDrafts.length}
             onGoOutreach={() => setScreen('outreach')}
-            onReRun={url => {
-              setTargetUrl(url);
-              setRunDoneLeadId(null);
-              setRunError('');
-              setSteps([]);
-              setScreen('research');
-            }}
+            onReRun={url => startFreshResearch(url)}
           />
         )}
 
@@ -788,7 +808,7 @@ export default function AgentStudioPage() {
             type="button"
             onClick={() => {
               setSheetOpen(false);
-              setScreen(n.key);
+              navigateTo(n.key);
             }}
             className={`flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl text-[12px] ${
               navGroup === n.key ? 'bg-[#2c394e] text-white font-semibold' : 'text-[#94a3b8]'
@@ -819,7 +839,7 @@ export default function AgentStudioPage() {
               type="button"
               onClick={() => {
                 setSheetOpen(false);
-                setScreen(n.key);
+                navigateTo(n.key);
               }}
               className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#2c394e]"
             >
