@@ -19,7 +19,7 @@ def get_llm(temperature: float = 0.2, model_name: str | None = None) -> ChatGoog
         model=model_name or settings.gemini_model,
         google_api_key=settings.gemini_api_key,
         temperature=temperature,
-        timeout=20.0,
+        timeout=12.0,
         max_retries=0,
     )
 

@@ -160,6 +160,7 @@ export default function AgentStudioPage() {
     };
     let collectedSteps: AgentStep[] = [];
     let collectedDrafts: OutreachDraft[] = [];
+    let finished = false;
 
     try {
       await streamResearchRun(targetUrl.trim(), icp, ev => {
@@ -216,6 +217,7 @@ export default function AgentStudioPage() {
           collectedDrafts = (ev.data.drafts as OutreachDraft[]) || [];
           setActiveDrafts(collectedDrafts);
         } else if (ev.type === 'run_completed') {
+          finished = true;
           const completedId = String(ev.data.lead_id || liveLead.id);
           setActiveSteps(collectedSteps);
           setRunDoneLeadId(completedId);
@@ -226,10 +228,17 @@ export default function AgentStudioPage() {
           });
           refreshLeads();
         } else if (ev.type === 'run_failed') {
+          finished = true;
+          setSteps(prev => prev.map(s => (s.status === 'working' ? { ...s, status: 'failed' } : s)));
           setRunError(String(ev.data.error || 'Agent run failed.'));
         }
       });
+      if (!finished) {
+        setSteps(prev => prev.map(s => (s.status === 'working' ? { ...s, status: 'failed' } : s)));
+        setRunError('Stream closed before completion (proxy or server timeout). Please retry.');
+      }
     } catch (e) {
+      setSteps(prev => prev.map(s => (s.status === 'working' ? { ...s, status: 'failed' } : s)));
       setRunError(e instanceof Error ? e.message : 'Run failed');
     } finally {
       setRunning(false);
@@ -391,7 +400,7 @@ export default function AgentStudioPage() {
 
         {screen === 'research' && (
           <div>
-            {!running && !runDoneLeadId ? (
+            {!running && !runDoneLeadId && !runError && steps.length === 0 ? (
               <>
                 <h2 className="text-2xl font-extrabold">New research</h2>
                 <Stepper current={0} />
@@ -463,6 +472,25 @@ export default function AgentStudioPage() {
                 {runError && (
                   <div className="bg-surface border border-badc text-badc rounded-2xl p-4 mt-3">
                     <b>Run failed:</b> {runError}
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      <button
+                        type="button"
+                        onClick={handleStartRun}
+                        className="px-4 py-2 rounded-xl bg-accent text-white font-semibold hover:brightness-105"
+                      >
+                        Retry research
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRunError('');
+                          setSteps([]);
+                        }}
+                        className="px-4 py-2 rounded-xl border border-borderc bg-white text-textc font-semibold hover:border-accent"
+                      >
+                        Edit URL
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -493,6 +521,8 @@ export default function AgentStudioPage() {
             onReRun={url => {
               setTargetUrl(url);
               setRunDoneLeadId(null);
+              setRunError('');
+              setSteps([]);
               setScreen('research');
             }}
           />
