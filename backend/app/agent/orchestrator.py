@@ -127,11 +127,28 @@ def run_lead_research_stream(
                         ev_type = "step_failed" if st.get("status") == "failed" else "step_completed"
                         yield _sse(ev_type, step_record, lead_index)
 
-                    # If Phase 1 completed all core tools and skips extra research_agent round, start Dossier immediately
+                    # Immediately advance UI to Tech Audit once initial scrape succeeds
                     ran_tools = {s.get("tool") for s in collected_steps}
+                    fetch_failed = any(
+                        s.get("tool") == "fetch_company_website" and s.get("status") == "failed"
+                        for s in collected_steps
+                    )
+                    if (
+                        "fetch_company_website" in ran_tools
+                        and not fetch_failed
+                        and "Tech Audit" not in started_labels
+                    ):
+                        started_labels.add("Tech Audit")
+                        yield _sse(
+                            "step_started",
+                            {"label": "Tech Audit", "tool": "detect_tech_and_signals"},
+                            lead_index,
+                        )
+
+                    # If Phase 1 completed all core tools and skips extra research_agent round, start Dossier immediately
                     if (
                         {"fetch_company_website", "detect_tech_and_signals", "search_recent_company_news"}.issubset(ran_tools)
-                        or any(s.get("tool") == "fetch_company_website" and s.get("status") == "failed" for s in collected_steps)
+                        or fetch_failed
                     ) and "Dossier" not in started_labels:
                         started_labels.add("Dossier")
                         yield _sse(
