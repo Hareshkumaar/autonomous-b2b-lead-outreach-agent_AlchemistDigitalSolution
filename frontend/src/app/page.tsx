@@ -168,7 +168,9 @@ export default function AgentStudioPage() {
         } else if (ev.type === 'step_started') {
           const started = ev.data as unknown as AgentStep;
           setSteps(prev => {
-            const idx = prev.findIndex(x => x.label === started.label && x.status === 'waiting');
+            const idx = prev.findIndex(
+              x => x.label === started.label && (x.status === 'waiting' || (x.status === 'working' && !x.tool))
+            );
             if (idx >= 0) {
               const next = [...prev];
               next[idx] = { ...next[idx], tool: started.tool, status: 'working' };

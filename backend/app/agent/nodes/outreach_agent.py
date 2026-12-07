@@ -1,7 +1,7 @@
 import json
 import time
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.agent.llm import get_llm, invoke_with_retry
+from app.agent.llm import invoke_llm
 from app.agent.prompts import OUTREACH_SYSTEM_PROMPT, REGENERATE_SYSTEM_PROMPT
 from app.agent.state import AgentState
 from app.config import settings
@@ -15,7 +15,6 @@ def outreach_agent_node(state: AgentState) -> dict:
     dossier = state.get("dossier") or {}
     score = state.get("score") or {}
     sender = state.get("sender_name") or "Alex"
-    llm = get_llm(temperature=0.4).with_structured_output(OutreachCampaign)
 
     base_prompt = (
         f"Sender Name: {sender}\n"
@@ -28,8 +27,11 @@ def outreach_agent_node(state: AgentState) -> dict:
     violation = ""
     for attempt in range(2):
         prompt = base_prompt if attempt == 0 else f"{base_prompt}\n\nIMPORTANT FIX REQUIRED: {violation}"
-        res = invoke_with_retry(
-            lambda p=prompt: llm.invoke([SystemMessage(content=OUTREACH_SYSTEM_PROMPT), HumanMessage(content=p)])
+        res = invoke_llm(
+            0.4,
+            lambda llm, p=prompt: llm.with_structured_output(OutreachCampaign).invoke(
+                [SystemMessage(content=OUTREACH_SYSTEM_PROMPT), HumanMessage(content=p)]
+            ),
         )
         candidate = res if isinstance(res, OutreachCampaign) else OutreachCampaign.model_validate(res)
 
@@ -78,7 +80,6 @@ def regenerate_single_draft(
     sender_name: str = "Alex",
 ) -> dict:
     """Rewrite a single HITL outreach draft using human feedback while keeping channel limits."""
-    llm = get_llm(temperature=0.4).with_structured_output(RegeneratedMessage)
     limit_note = ""
     if channel == "cold_email":
         limit_note = "Limit: body must be strictly under 120 words."
@@ -99,8 +100,11 @@ def regenerate_single_draft(
     msg: RegeneratedMessage | None = None
     for attempt in range(2):
         p = prompt if attempt == 0 else f"{prompt}\n\nMake sure you obey: {limit_note}"
-        res = invoke_with_retry(
-            lambda txt=p: llm.invoke([SystemMessage(content=REGENERATE_SYSTEM_PROMPT), HumanMessage(content=txt)])
+        res = invoke_llm(
+            0.4,
+            lambda llm, txt=p: llm.with_structured_output(RegeneratedMessage).invoke(
+                [SystemMessage(content=REGENERATE_SYSTEM_PROMPT), HumanMessage(content=txt)]
+            ),
         )
         msg = res if isinstance(res, RegeneratedMessage) else RegeneratedMessage.model_validate(res)
         if channel == "cold_email" and count_words(msg.body) >= 120:

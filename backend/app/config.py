@@ -16,10 +16,18 @@ def _clean_supabase_url(raw: str) -> str:
     return val
 
 
+def _resolve_gemini_model(raw: str) -> str:
+    val = raw.strip()
+    # Auto-upgrade deprecated/overloaded preview default to fast stable flash-lite
+    if not val or val == "gemini-3.1-flash-lite-preview":
+        return "gemini-3.5-flash-lite"
+    return val
+
+
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview").strip()
+    gemini_model: str = _resolve_gemini_model(os.getenv("GEMINI_MODEL", ""))
     supabase_url: str = _clean_supabase_url(os.getenv("SUPABASE_URL", ""))
     supabase_service_role_key: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     tavily_api_key: str = os.getenv("TAVILY_API_KEY", "").strip()

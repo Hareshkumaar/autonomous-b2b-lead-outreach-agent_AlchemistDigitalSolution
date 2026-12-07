@@ -3,7 +3,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
-from app.agent.llm import get_llm, invoke_with_retry
+from app.agent.llm import invoke_llm
 from app.agent.prompts import RESEARCH_SYSTEM_PROMPT
 from app.agent.state import AgentState
 
@@ -34,7 +34,6 @@ def make_research_nodes(tools: list):
     tool_map = {t.name: t for t in tools}
 
     def research_agent_node(state: AgentState) -> dict:
-        llm = get_llm(temperature=0.1).bind_tools(tools)
         messages = list(state.get("messages") or [])
         if not messages:
             messages = [
@@ -45,7 +44,7 @@ def make_research_nodes(tools: list):
         else:
             new_msgs = []
 
-        ai_msg = invoke_with_retry(lambda: llm.invoke(messages))
+        ai_msg = invoke_llm(0.1, lambda llm: llm.bind_tools(tools).invoke(messages))
         return {
             "messages": new_msgs + [ai_msg],
             "round_count": (state.get("round_count") or 0) + 1,

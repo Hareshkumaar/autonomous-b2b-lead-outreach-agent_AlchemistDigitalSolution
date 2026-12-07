@@ -2,7 +2,7 @@ import json
 import time
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
-from app.agent.llm import get_llm, invoke_with_retry
+from app.agent.llm import invoke_llm
 from app.agent.prompts import SCORING_SYSTEM_PROMPT
 from app.agent.state import AgentState
 from app.config import settings
@@ -35,7 +35,6 @@ def scoring_agent_node(state: AgentState) -> dict:
     """Phase 2B: Evaluate CompanyDossier against user's ICP and generate 3 evidence-backed pain points."""
     started = time.time()
     dossier = state.get("dossier") or {}
-    llm = get_llm(temperature=0.1).with_structured_output(IcpScore)
 
     icp_block = (
         f"User Offer: {state['icp_offer']}\n"
@@ -49,8 +48,11 @@ def scoring_agent_node(state: AgentState) -> dict:
     for attempt in range(2):
         prompt = base_prompt if attempt == 0 else f"{base_prompt}\n\nFix validation error:\n{last_err}"
         try:
-            res = invoke_with_retry(
-                lambda p=prompt: llm.invoke([SystemMessage(content=SCORING_SYSTEM_PROMPT), HumanMessage(content=p)])
+            res = invoke_llm(
+                0.1,
+                lambda llm, p=prompt: llm.with_structured_output(IcpScore).invoke(
+                    [SystemMessage(content=SCORING_SYSTEM_PROMPT), HumanMessage(content=p)]
+                ),
             )
             score_obj = res if isinstance(res, IcpScore) else IcpScore.model_validate(res)
             break

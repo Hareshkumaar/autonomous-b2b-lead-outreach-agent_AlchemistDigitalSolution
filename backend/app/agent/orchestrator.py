@@ -1,4 +1,6 @@
 import json
+import queue
+import threading
 import time
 from typing import Any, Generator
 from app.agent.graph import build_lead_graph
@@ -68,7 +70,32 @@ def run_lead_research_stream(
     try:
         yield _sse("step_started", {"label": "Scraping", "tool": "fetch_company_website"}, lead_index)
 
-        for chunk in graph.stream(initial_state, stream_mode="updates"):
+        q: queue.Queue[tuple[str, Any]] = queue.Queue()
+
+        def _worker() -> None:
+            try:
+                for chunk in graph.stream(initial_state, stream_mode="updates"):
+                    q.put(("chunk", chunk))
+            except Exception as worker_exc:
+                q.put(("error", worker_exc))
+            finally:
+                q.put(("done", None))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+        while True:
+            try:
+                kind, payload = q.get(timeout=5.0)
+            except queue.Empty:
+                # Keep SSE connection active across Vercel/Railway edge proxies during slower steps
+                yield ": keepalive\n\n"
+                continue
+
+            if kind == "done":
+                break
+            if kind == "error":
+                raise payload
+            chunk = payload
             for node_name, update in chunk.items():
                 if not isinstance(update, dict):
                     continue

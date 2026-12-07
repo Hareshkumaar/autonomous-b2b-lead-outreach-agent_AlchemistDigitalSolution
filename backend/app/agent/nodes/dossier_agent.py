@@ -2,7 +2,7 @@ import json
 import time
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
-from app.agent.llm import get_llm, invoke_with_retry
+from app.agent.llm import invoke_llm
 from app.agent.prompts import DOSSIER_SYSTEM_PROMPT
 from app.agent.state import AgentState
 from app.config import settings
@@ -13,7 +13,6 @@ def dossier_agent_node(state: AgentState) -> dict:
     """Phase 2A: Synthesize research tool findings into a Pydantic-validated CompanyDossier."""
     started = time.time()
     findings = state.get("tool_findings") or []
-    llm = get_llm(temperature=0.1).with_structured_output(CompanyDossier)
 
     base_prompt = (
         f"Target URL: {state['url']}\n\n"
@@ -25,8 +24,11 @@ def dossier_agent_node(state: AgentState) -> dict:
     for attempt in range(2):
         prompt = base_prompt if attempt == 0 else f"{base_prompt}\n\nPrevious schema validation error:\n{last_err}"
         try:
-            res = invoke_with_retry(
-                lambda p=prompt: llm.invoke([SystemMessage(content=DOSSIER_SYSTEM_PROMPT), HumanMessage(content=p)])
+            res = invoke_llm(
+                0.1,
+                lambda llm, p=prompt: llm.with_structured_output(CompanyDossier).invoke(
+                    [SystemMessage(content=DOSSIER_SYSTEM_PROMPT), HumanMessage(content=p)]
+                ),
             )
             dossier_obj = res if isinstance(res, CompanyDossier) else CompanyDossier.model_validate(res)
             break
