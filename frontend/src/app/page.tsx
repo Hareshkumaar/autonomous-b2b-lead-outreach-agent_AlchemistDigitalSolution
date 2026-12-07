@@ -84,6 +84,9 @@ export default function AgentStudioPage() {
     setRunError('');
     setSteps([]);
     setElapsed(0);
+    setActiveLead(null);
+    setActiveDrafts([]);
+    setActiveSteps([]);
     setScreen('research');
   }
 

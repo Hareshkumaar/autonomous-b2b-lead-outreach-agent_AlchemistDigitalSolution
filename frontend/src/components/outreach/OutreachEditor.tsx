@@ -327,7 +327,7 @@ export function OutreachEditor({
         }}
         className="w-full px-5 py-3 rounded-xl bg-accent text-white font-semibold hover:brightness-105"
       >
-        Go to approve
+        {allApproved ? 'Go to export' : 'Go to approve'}
       </button>
     </div>
   );
